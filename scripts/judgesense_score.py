@@ -112,10 +112,10 @@ def score(pred_path: Path, only_task: Optional[str] = None,
                 f"invalid JSON in {pred_path}: line {line_no}"
             ) from None
         raw_pid = p.get("pair_id")
-        if raw_pid is None or not str(raw_pid).strip():
+        pid = "" if raw_pid is None else str(raw_pid).strip()
+        if not pid:
             missing += 1
             continue
-        pid = str(raw_pid)
         row = bench.get(pid)
         if row is None:
             unknown += 1

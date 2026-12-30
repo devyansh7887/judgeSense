@@ -66,3 +66,22 @@ def test_no_duplicates_reports_zero_and_no_warning(tmp_path, monkeypatch, capsys
     assert "duplicate prediction" not in captured.out
     payload = json.loads(out_json.read_text(encoding="utf-8"))
     assert payload["duplicate_pair_ids"] == 0
+
+
+def test_padded_pair_id_matches_and_keeps_first_prediction(tmp_path):
+    bench = scorer._load_benchmark()
+    pid = next(p for p, r in bench.items() if r["_task"] == "factuality")
+    preds = tmp_path / "preds.jsonl"
+    rows = [
+        {"pair_id": f" {pid} ", "decision_a": "YES", "decision_b": "YES"},
+        {"pair_id": pid, "decision_a": "NO", "decision_b": "YES"},
+        {"pair_id": "   ", "decision_a": "YES", "decision_b": "YES"},
+    ]
+    preds.write_text("\n".join(json.dumps(row) for row in rows), encoding="utf-8")
+
+    result = scorer.score(preds, n_bootstrap=50)
+    assert result["unknown_pair_ids"] == 0
+    assert result["duplicate_pair_ids"] == 1
+    assert result["missing_pair_ids"] == 1
+    assert result["tasks"]["factuality"]["n_rows"] == 1
+    assert result["tasks"]["factuality"]["jss"] == 1.0
